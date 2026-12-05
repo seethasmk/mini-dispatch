@@ -2,7 +2,8 @@
 
 A small dispatch, yard, and asset tool for an autonomous trucking fleet, built to explore how fast-built internal tools become reliable systems.
 
-**Live demo:** [LINK]  
+**Live demo:** https://mini-dispatch.vercel.app
+
 **Stack:** TypeScript, React, Vite, Supabase (PostgreSQL), Vitest, GitHub Actions
 
 ## What it does
