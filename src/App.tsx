@@ -55,13 +55,15 @@ function parseRange(range: string): [Date, Date] {
 const fmt = (d: Date) =>
   d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-const errMsg = (e: unknown) => (e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e));
+const errMsg = (e: unknown) =>
+  e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e);
 
 export default function App() {
   const [trucks, setTrucks] = useState<Truck[]>([]);
   const [dispatches, setDispatches] = useState<Dispatch[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null); // page-level errors
+  const [formError, setFormError] = useState<string | null>(null); // booking errors
+  const [formSuccess, setFormSuccess] = useState<string | null>(null); // booking success
   const [live, setLive] = useState(false);
 
   const [form, setForm] = useState({
@@ -96,7 +98,6 @@ export default function App() {
 
   async function updateStatus(id: string, status: Truck['status']) {
     setError(null);
-    setSuccess(null);
     const { error } = await supabase.from('trucks').update({ status }).eq('id', id);
     if (error) return setError(error.message);
     setTrucks((prev) => prev.map((t) => (t.id === id ? { ...t, status } : t)));
@@ -104,15 +105,15 @@ export default function App() {
 
   async function createDispatch(e: FormEvent) {
     e.preventDefault();
-    setError(null);
-    setSuccess(null);
+    setFormError(null);
+    setFormSuccess(null);
 
     const { truckId, loadRef, origin, destination, start, end } = form;
     if (!truckId || !loadRef || !origin || !destination || !start || !end) {
-      return setError('Please fill in every field.');
+      return setFormError('Please fill in every field.');
     }
     if (new Date(end) <= new Date(start)) {
-      return setError('End time must be after start time.');
+      return setFormError('End time must be after start time.');
     }
 
     const truckName = trucks.find((t) => t.id === truckId)?.name;
@@ -126,9 +127,9 @@ export default function App() {
       time_window: timeWindow,
     });
 
-    if (error) return setError(friendlyError(error.code, error.message, truckName));
+    if (error) return setFormError(friendlyError(error.code, error.message, truckName));
 
-    setSuccess(`Booked ${truckName} for ${loadRef}.`);
+    setFormSuccess(`Booked ${truckName} for ${loadRef}.`);
     setForm({ truckId: '', loadRef: '', origin: '', destination: '', start: '', end: '' });
     fetchDispatches().then(setDispatches).catch((e) => setError(errMsg(e)));
   }
@@ -158,7 +159,6 @@ export default function App() {
       </header>
 
       {error && <p className="banner error">{error}</p>}
-      {success && <p className="banner success">{success}</p>}
 
       <h2 className="section-title">Fleet</h2>
       <section className="grid">
@@ -257,6 +257,9 @@ export default function App() {
               </label>
             </div>
             <button type="submit" className="btn">Book truck</button>
+
+            {formError && <p className="banner error" style={{ margin: 0 }}>{formError}</p>}
+            {formSuccess && <p className="banner success" style={{ margin: 0 }}>{formSuccess}</p>}
           </form>
         </section>
 
